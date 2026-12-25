@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,10 +25,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,75 +39,128 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 @Composable
-fun AmbientTealSunsetBackdrop(modifier: Modifier = Modifier) {
+fun AmbientSatinBackdrop(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(color = AuraColors.DeepTeal)
-        // Warm sunset coral glow top-right
+        drawRect(color = AuraColors.DeepObsidian)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x55D97852), Color(0x00D97852)),
-                center = Offset(size.width * 0.92f, size.height * 0.08f),
+                colors = listOf(Color(0x304FB8B3), Color(0x004FB8B3)),
+                center = Offset(size.width * 0.15f, size.height * 0.08f),
                 radius = size.width * 0.85f
             ),
             radius = size.width * 0.85f,
-            center = Offset(size.width * 0.92f, size.height * 0.08f)
+            center = Offset(size.width * 0.15f, size.height * 0.08f)
         )
-        // Soft aqua glow upper-left
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x362FA8A3), Color(0x002FA8A3)),
-                center = Offset(size.width * 0.1f, size.height * 0.18f),
-                radius = size.width * 0.75f
+                colors = listOf(Color(0x28E0805C), Color(0x00E0805C)),
+                center = Offset(size.width * 0.92f, size.height * 0.14f),
+                radius = size.width * 0.65f
             ),
-            radius = size.width * 0.75f,
-            center = Offset(size.width * 0.1f, size.height * 0.18f)
+            radius = size.width * 0.65f,
+            center = Offset(size.width * 0.92f, size.height * 0.14f)
         )
     }
 }
 
+/**
+ * Unified interactive waveform scrubber (replaces separate slider + visualizer).
+ * Supports both tap-to-seek and horizontal drag-to-scrub smoothly.
+ */
 @Composable
-fun AudioWaveformVisualizer(
+fun InteractiveWaveformScrubber(
     isPlaying: Boolean,
     progress: Float,
+    onSeekStart: (Float) -> Unit,
+    onSeekChange: (Float) -> Unit,
+    onSeekEnd: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val barCount = 46
+    val barCount = 44
+    var widthPx by remember { mutableFloatStateOf(1f) }
+    val clampedProgress = progress.coerceIn(0f, 1f)
+
     val transition = rememberInfiniteTransition(label = "wave")
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2f * PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            animation = tween(durationMillis = 2000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "wavePhase"
     )
 
-    Canvas(modifier = modifier.fillMaxWidth().height(54.dp)) {
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val frac = (offset.x / widthPx).coerceIn(0f, 1f)
+                    onSeekStart(frac)
+                    onSeekEnd(frac)
+                }
+            }
+            .pointerInput(Unit) {
+                var currentFrac = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        currentFrac = (offset.x / widthPx).coerceIn(0f, 1f)
+                        onSeekStart(currentFrac)
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        currentFrac = (change.position.x / widthPx).coerceIn(0f, 1f)
+                        onSeekChange(currentFrac)
+                    },
+                    onDragEnd = { onSeekEnd(currentFrac) },
+                    onDragCancel = { onSeekEnd(currentFrac) }
+                )
+            }
+    ) {
         val totalW = size.width
         val step = totalW / barCount
-        val barW = step * 0.56f
+        val barW = step * 0.52f
         val midY = size.height / 2f
 
         for (i in 0 until barCount) {
             val frac = i.toFloat() / (barCount - 1).toFloat()
-            val envelope = sin(frac * PI).toFloat().coerceAtLeast(0.18f)
+            val envelope = sin(frac * PI).toFloat().coerceAtLeast(0.22f)
             val dynamic = if (isPlaying) {
                 0.55f + 0.45f * sin(phase + i * 0.45f)
             } else {
                 0.45f + 0.25f * sin(i * 0.7f)
             }
-            val barH = (size.height * 0.88f * envelope * dynamic).coerceAtLeast(6f)
+            val barH = (size.height * 0.78f * envelope * dynamic).coerceAtLeast(5f)
+            val active = frac <= clampedProgress
+            val color = if (active) {
+                lerp(AuraColors.ChampagneMint, AuraColors.WarmCoral, frac)
+            } else {
+                Color(0x36FFFFFF)
+            }
 
-            val baseColor = lerp(AuraColors.BrightAqua, AuraColors.SunsetCoral, frac)
-            val alpha = if (frac <= progress) 1f else 0.34f
             drawRoundRect(
-                color = baseColor.copy(alpha = alpha),
+                color = color,
                 topLeft = Offset(i * step + (step - barW) / 2f, midY - barH / 2f),
                 size = Size(barW, barH),
                 cornerRadius = CornerRadius(barW / 2f, barW / 2f)
             )
         }
+
+        // Playhead glow dot
+        val headX = (totalW * clampedProgress).coerceIn(6f, totalW - 6f)
+        drawCircle(
+            color = Color(0x44FFFFFF),
+            radius = 11.dp.toPx(),
+            center = Offset(headX, midY)
+        )
+        drawCircle(
+            color = Color.White,
+            radius = 5.5.dp.toPx(),
+            center = Offset(headX, midY)
+        )
     }
 }
 
@@ -129,7 +184,7 @@ fun AnimatedEqualizerBars(isPlaying: Boolean, modifier: Modifier = Modifier) {
     )
 
     Row(
-        modifier = modifier.height(16.dp),
+        modifier = modifier.height(14.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom
     ) {
@@ -140,183 +195,104 @@ fun AnimatedEqualizerBars(isPlaying: Boolean, modifier: Modifier = Modifier) {
         ).forEach { frac ->
             Box(
                 modifier = Modifier
-                    .width(3.dp)
+                    .width(2.8.dp)
                     .fillMaxHeight(frac)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(AuraColors.BrightAqua)
+                    .background(AuraColors.ChampagneMint)
             )
         }
     }
 }
 
 @Composable
-fun PlaylistGradientTile(
-    title: String,
-    icon: ImageVector,
-    colors: List<Color>,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(92.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(colors))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(10.dp)
-    ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            lineHeight = 14.sp,
-            modifier = Modifier.align(Alignment.TopStart)
-        )
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-            tint = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier
-                .size(26.dp)
-                .align(Alignment.BottomEnd)
-        )
-    }
-}
-
-@Composable
-fun CategoryPillCard(
-    title: String,
-    icon: ImageVector,
-    colors: List<Color>,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.horizontalGradient(colors))
-            .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-            tint = Color.White,
-            modifier = Modifier.size(18.dp)
-        )
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
-
-@Composable
-fun MoodCircleItem(
-    title: String,
-    icon: ImageVector,
-    bgColor: Color,
-    iconTint: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .width(72.dp)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(60.dp)
-                .clip(CircleShape)
-                .background(bgColor)
-                .border(1.dp, Color(0x28FFFFFF), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = iconTint,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = title,
-            fontSize = 11.sp,
-            color = AuraColors.TextSecondary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            lineHeight = 13.sp
-        )
-    }
-}
-
-@Composable
-fun RecommendationCard(
+fun CuratedSquareCard(
     track: Track,
     isCurrent: Boolean,
     onClick: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
-            .width(122.dp)
+            .width(136.dp)
+            .height(152.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(AuraColors.CardSurface)
+            .border(
+                width = if (isCurrent) 1.5.dp else 0.8.dp,
+                color = if (isCurrent) AuraColors.ChampagneMint else AuraColors.GlassBorder,
+                shape = RoundedCornerShape(20.dp)
+            )
             .clickable(onClick = onClick)
     ) {
+        AsyncImage(
+            model = track.thumbnailUrl,
+            contentDescription = track.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
         Box(
             modifier = Modifier
-                .size(122.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(AuraColors.GlassSurface)
-                .border(
-                    width = if (isCurrent) 1.5.dp else 0.8.dp,
-                    color = if (isCurrent) AuraColors.BrightAqua else AuraColors.GlassBorder,
-                    shape = RoundedCornerShape(18.dp)
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0x11071B20), Color(0x66071B20), Color(0xE8071B20))
+                    )
                 )
-        ) {
-            AsyncImage(
-                model = track.thumbnailUrl,
-                contentDescription = track.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            if (isCurrent) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0x88061F25)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AnimatedEqualizerBars(isPlaying = true)
-                }
+        )
+        if (isCurrent) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xAA071B20)),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedEqualizerBars(isPlaying = true)
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp)
+        ) {
+            Text(
+                text = track.title,
+                color = AuraColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun QuickMoodPill(
+    label: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(AuraColors.CardSurface)
+            .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp)
+    ) {
         Text(
-            text = track.title,
-            style = MaterialTheme.typography.titleMedium,
+            text = label,
             fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = track.artist,
-            style = MaterialTheme.typography.bodyMedium,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            fontWeight = FontWeight.Medium,
+            color = AuraColors.TextPrimary
         )
     }
 }
 
 @Composable
-fun AuraTrackRow(
+fun CleanTrackRow(
     track: Track,
     indexNumber: Int? = null,
     isCurrent: Boolean,
@@ -332,13 +308,12 @@ fun AuraTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isCurrent) AuraColors.GlassElevated else Color(0x55122F36))
-            .border(
-                width = if (isCurrent) 1.dp else 0.5.dp,
-                color = if (isCurrent) AuraColors.AquaGlow else Color(0x18FFFFFF),
-                shape = RoundedCornerShape(14.dp)
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isCurrent) AuraColors.ElevatedGlass else Color.Transparent)
+            .then(
+                if (isCurrent) Modifier.border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(16.dp))
+                else Modifier
             )
             .clickable(onClick = onPlay)
             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -347,18 +322,18 @@ fun AuraTrackRow(
         if (indexNumber != null) {
             Text(
                 text = "$indexNumber",
-                color = if (isCurrent) AuraColors.BrightAqua else AuraColors.TextMuted,
+                color = if (isCurrent) AuraColors.ChampagneMint else AuraColors.TextMuted,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
-                modifier = Modifier.width(22.dp)
+                modifier = Modifier.width(24.dp)
             )
         }
 
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(AuraColors.MidTeal)
+                .clip(RoundedCornerShape(12.dp))
+                .background(AuraColors.CardSurface)
         ) {
             AsyncImage(
                 model = track.thumbnailUrl,
@@ -370,7 +345,7 @@ fun AuraTrackRow(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x99061F25)),
+                        .background(Color(0x99071B20)),
                     contentAlignment = Alignment.Center
                 ) {
                     AnimatedEqualizerBars(isPlaying = isPlaying)
@@ -384,33 +359,31 @@ fun AuraTrackRow(
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) AuraColors.BrightAqua else AuraColors.TextPrimary,
+                color = if (isCurrent) AuraColors.ChampagneMint else AuraColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "${track.artist} • ${track.durationText}",
+                text = track.artist,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
 
-        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(34.dp)) {
-            Icon(
-                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = "Favorite",
-                tint = if (isFavorite) AuraColors.SunsetCoral else AuraColors.TextMuted,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        Text(
+            text = track.durationText,
+            fontSize = 11.sp,
+            color = AuraColors.TextMuted,
+            modifier = Modifier.padding(horizontal = 6.dp)
+        )
 
         Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "More",
+                    contentDescription = "Options",
                     tint = AuraColors.TextMuted,
                     modifier = Modifier.size(18.dp)
                 )
@@ -418,12 +391,31 @@ fun AuraTrackRow(
             DropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
-                containerColor = AuraColors.MidTeal
+                containerColor = AuraColors.SatinTeal
             ) {
                 DropdownMenuItem(
-                    text = { Text("Tambah ke Antrean", color = AuraColors.TextPrimary) },
+                    text = {
+                        Text(
+                            if (isFavorite) "Hapus dari Favorit" else "Tambah ke Favorit",
+                            color = AuraColors.TextPrimary
+                        )
+                    },
                     leadingIcon = {
-                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = AuraColors.BrightAqua)
+                        Icon(
+                            if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            null,
+                            tint = AuraColors.WarmCoral
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onToggleFavorite()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Putar Berikutnya", color = AuraColors.TextPrimary) },
+                    leadingIcon = {
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = AuraColors.AquaAccent)
                     },
                     onClick = {
                         menuExpanded = false
@@ -433,7 +425,7 @@ fun AuraTrackRow(
                 DropdownMenuItem(
                     text = { Text("Simpan ke Playlist", color = AuraColors.TextPrimary) },
                     leadingIcon = {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null, tint = AuraColors.SunsetCoral)
+                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null, tint = AuraColors.ChampagneMint)
                     },
                     onClick = {
                         menuExpanded = false
@@ -446,7 +438,7 @@ fun AuraTrackRow(
 }
 
 @Composable
-fun AuraMiniPlayer(
+fun FrostedMiniPlayer(
     track: Track,
     isPlaying: Boolean,
     isLoading: Boolean,
@@ -459,14 +451,10 @@ fun AuraMiniPlayer(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(Color(0xEB102E36), Color(0xEB163A43))
-                )
-            )
-            .border(1.dp, AuraColors.GlassBorder, RoundedCornerShape(18.dp))
+            .background(AuraColors.ElevatedGlass)
+            .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(18.dp))
             .clickable(onClick = onOpenNowPlaying)
     ) {
         Row(
@@ -480,9 +468,9 @@ fun AuraMiniPlayer(
                 contentDescription = track.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(AuraColors.MidTeal)
+                    .background(AuraColors.SatinTeal)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -493,9 +481,9 @@ fun AuraMiniPlayer(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isLoading) "Memuat audio..." else track.artist,
+                    text = if (isLoading) "Menyiapkan audio..." else track.artist,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (isLoading) AuraColors.BrightAqua else AuraColors.TextSecondary,
+                    color = if (isLoading) AuraColors.AquaAccent else AuraColors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -506,7 +494,7 @@ fun AuraMiniPlayer(
                     modifier = Modifier
                         .padding(horizontal = 10.dp)
                         .size(20.dp),
-                    color = AuraColors.BrightAqua,
+                    color = AuraColors.ChampagneMint,
                     strokeWidth = 2.dp
                 )
             } else {
@@ -514,8 +502,8 @@ fun AuraMiniPlayer(
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = "Play/Pause",
-                        tint = AuraColors.IcyMint,
-                        modifier = Modifier.size(26.dp)
+                        tint = AuraColors.ChampagneMint,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -535,8 +523,8 @@ fun AuraMiniPlayer(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.dp),
-            color = AuraColors.BrightAqua,
-            trackColor = Color(0x22FFFFFF)
+            color = AuraColors.ChampagneMint,
+            trackColor = Color(0x1FFFFFFF)
         )
     }
 }

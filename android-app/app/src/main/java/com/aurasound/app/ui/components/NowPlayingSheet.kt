@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,9 +23,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,28 +63,39 @@ fun NowPlayingScreen(
 
     val durationMs = state.durationMs.coerceAtLeast(1L)
     var draggingPos by remember { mutableStateOf<Float?>(null) }
-    val sliderValue = draggingPos ?: (state.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    val progressFraction = draggingPos ?: (state.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
 
-    Box(modifier = Modifier.fillMaxSize().background(AuraColors.DeepTeal)) {
-        // Dual-tone ambient glow (Teal left + Sunset Coral right) — super smooth Canvas
+    // Consume all touch events on the overlay root so taps NEVER pass through to screens underneath!
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AuraColors.DeepObsidian)
+            .pointerInput(Unit) {}
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
+            )
+    ) {
+        // Subtle dual-tone studio glow behind artwork
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x662FA8A3), Color(0x002FA8A3)),
-                    center = Offset(size.width * 0.2f, size.height * 0.30f),
+                    colors = listOf(Color(0x524FB8B3), Color(0x004FB8B3)),
+                    center = Offset(size.width * 0.24f, size.height * 0.30f),
                     radius = size.width * 0.72f
                 ),
                 radius = size.width * 0.72f,
-                center = Offset(size.width * 0.2f, size.height * 0.30f)
+                center = Offset(size.width * 0.24f, size.height * 0.30f)
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x66DC7A54), Color(0x00DC7A54)),
-                    center = Offset(size.width * 0.85f, size.height * 0.34f),
-                    radius = size.width * 0.68f
+                    colors = listOf(Color(0x48E0805C), Color(0x00E0805C)),
+                    center = Offset(size.width * 0.82f, size.height * 0.34f),
+                    radius = size.width * 0.65f
                 ),
-                radius = size.width * 0.68f,
-                center = Offset(size.width * 0.85f, size.height * 0.34f)
+                radius = size.width * 0.65f,
+                center = Offset(size.width * 0.82f, size.height * 0.34f)
             )
         }
 
@@ -92,61 +104,77 @@ fun NowPlayingScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 10.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar
+            // Top Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(AuraColors.CardSurface)
+                        .border(0.8.dp, AuraColors.GlassBorder, CircleShape)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Minimize",
                         tint = AuraColors.TextPrimary,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "Now Playing",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = AuraColors.TextPrimary
-                    )
-                    Text(
-                        text = buildString {
-                            append("Audio Only")
-                            if (state.streamCodec.isNotBlank()) append(" • ${state.streamCodec}")
-                            if (state.streamBitrateKbps > 0) append(" • ${state.streamBitrateKbps}k")
-                        },
-                        fontSize = 10.sp,
+                        text = "NOW PLAYING",
+                        style = MaterialTheme.typography.labelSmall,
                         color = AuraColors.TextSecondary
                     )
+                    if (state.streamCodec.isNotBlank()) {
+                        Text(
+                            text = buildString {
+                                append(state.streamCodec)
+                                if (state.streamBitrateKbps > 0) append(" • ${state.streamBitrateKbps} kbps")
+                            },
+                            fontSize = 10.sp,
+                            color = AuraColors.TextMuted
+                        )
+                    }
                 }
 
-                IconButton(onClick = { showPlaylistSheet = true }) {
+                IconButton(
+                    onClick = { showPlaylistSheet = true },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(AuraColors.CardSurface)
+                        .border(0.8.dp, AuraColors.GlassBorder, CircleShape)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                        contentDescription = "Playlist",
-                        tint = AuraColors.TextPrimary
+                        contentDescription = "Save to Playlist",
+                        tint = AuraColors.TextPrimary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.weight(0.55f))
 
-            // Square rounded artwork
+            // Large Centered Album Artwork (no accidental tap action)
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.84f)
+                    .fillMaxWidth(0.85f)
                     .aspectRatio(1f)
-                    .shadow(28.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x66000000))
+                    .shadow(28.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x88000000))
                     .clip(RoundedCornerShape(26.dp))
-                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(26.dp))
-                    .background(AuraColors.MidTeal)
+                    .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(26.dp))
+                    .background(AuraColors.SatinTeal)
             ) {
                 AsyncImage(
                     model = track.thumbnailUrl,
@@ -158,21 +186,16 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.weight(0.45f))
 
-            // Title & artist + favorite heart
+            // Clean Left-Aligned Title & Artist + Favorite Heart
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(modifier = Modifier.width(36.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontSize = 20.sp,
-                        textAlign = TextAlign.Center,
+                        fontSize = 21.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -182,48 +205,39 @@ fun NowPlayingScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         fontSize = 14.sp,
                         color = AuraColors.TextSecondary,
-                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = { onToggleFavorite(track) }, modifier = Modifier.size(36.dp)) {
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                IconButton(onClick = { onToggleFavorite(track) }) {
                     Icon(
                         imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Favorite",
-                        tint = if (isFav) AuraColors.SunsetCoral else AuraColors.TextPrimary,
-                        modifier = Modifier.size(22.dp)
+                        tint = if (isFav) AuraColors.WarmCoral else AuraColors.TextPrimary,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Animated Waveform Visualizer (like photo Screen 2)
-            AudioWaveformVisualizer(
+            // Unified Interactive Waveform Scrubber
+            InteractiveWaveformScrubber(
                 isPlaying = state.isPlaying,
-                progress = sliderValue,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Seekbar
-            Slider(
-                value = sliderValue,
-                onValueChange = { draggingPos = it },
-                onValueChangeFinished = {
-                    val targetMs = ((draggingPos ?: sliderValue) * durationMs).toLong()
+                progress = progressFraction,
+                onSeekStart = { draggingPos = it },
+                onSeekChange = { draggingPos = it },
+                onSeekEnd = { frac ->
                     draggingPos = null
-                    onSeek(targetMs)
-                },
-                colors = SliderDefaults.colors(
-                    thumbColor = AuraColors.TextPrimary,
-                    activeTrackColor = AuraColors.TextPrimary,
-                    inactiveTrackColor = Color(0x33FFFFFF)
-                ),
-                modifier = Modifier.fillMaxWidth()
+                    onSeek((frac * durationMs).toLong())
+                }
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -240,9 +254,9 @@ fun NowPlayingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Transport controls (with Icy Mint Play/Pause pill)
+            // Transport Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -252,7 +266,7 @@ fun NowPlayingScreen(
                     Icon(
                         imageVector = Icons.Rounded.Shuffle,
                         contentDescription = "Shuffle",
-                        tint = if (state.shuffleEnabled) AuraColors.BrightAqua else AuraColors.TextSecondary
+                        tint = if (state.shuffleEnabled) AuraColors.AquaAccent else AuraColors.TextSecondary
                     )
                 }
 
@@ -268,9 +282,9 @@ fun NowPlayingScreen(
                 Box(
                     modifier = Modifier
                         .size(68.dp)
-                        .shadow(16.dp, CircleShape, ambientColor = AuraColors.AquaGlow)
+                        .shadow(16.dp, CircleShape, ambientColor = AuraColors.ChampagneMint)
                         .clip(CircleShape)
-                        .background(AuraColors.IcyMint)
+                        .background(AuraColors.ChampagneMint)
                         .clickable(onClick = onTogglePlayPause),
                     contentAlignment = Alignment.Center
                 ) {
@@ -306,82 +320,45 @@ fun NowPlayingScreen(
                             else -> Icons.Rounded.Repeat
                         },
                         contentDescription = "Repeat",
-                        tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) AuraColors.BrightAqua else AuraColors.TextSecondary
+                        tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) AuraColors.AquaAccent else AuraColors.TextSecondary
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // Bottom pill bar (like photo Screen 2)
+            // 3 Bottom Action Pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(AuraColors.GlassElevated)
-                        .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(50))
-                        .clickable { showEqSheet = true }
-                        .padding(vertical = 11.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Equalizer, null, tint = AuraColors.BrightAqua, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Equalizer", fontSize = 13.sp, color = AuraColors.TextPrimary, fontWeight = FontWeight.Medium)
-                }
-
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0x6614343C))
-                        .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(50))
-                        .clickable { showTimerSheet = true }
-                        .padding(vertical = 11.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Rounded.Bedtime,
-                        null,
-                        tint = if (state.sleepTimerRemainingSec != null) AuraColors.SunsetCoral else AuraColors.TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = state.sleepTimerRemainingSec?.let { "${it / 60}m" } ?: "Timer",
-                        fontSize = 13.sp,
-                        color = AuraColors.TextPrimary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                IconButton(
+                PlayerActionPill(
+                    icon = Icons.Rounded.Equalizer,
+                    label = "Equalizer",
+                    active = false,
+                    onClick = { showEqSheet = true },
+                    modifier = Modifier.weight(1f)
+                )
+                PlayerActionPill(
+                    icon = Icons.Rounded.Bedtime,
+                    label = state.sleepTimerRemainingSec?.let { "${it / 60}m" } ?: "Sleep Timer",
+                    active = state.sleepTimerRemainingSec != null,
+                    onClick = { showTimerSheet = true },
+                    modifier = Modifier.weight(1f)
+                )
+                PlayerActionPill(
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                    label = "Queue",
+                    active = false,
                     onClick = { showQueueSheet = true },
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x6614343C))
-                        .border(0.8.dp, AuraColors.GlassBorder, CircleShape)
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = "Queue",
-                        tint = AuraColors.TextPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
 
     if (showQueueSheet) {
-        ModalBottomSheet(onDismissRequest = { showQueueSheet = false }, containerColor = AuraColors.MidTeal) {
+        ModalBottomSheet(onDismissRequest = { showQueueSheet = false }, containerColor = AuraColors.SatinTeal) {
             Text(
                 text = "Audio Queue (${state.queue.size})",
                 style = MaterialTheme.typography.titleLarge,
@@ -399,7 +376,7 @@ fun NowPlayingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (active) AuraColors.GlassElevated else Color.Transparent)
+                            .background(if (active) AuraColors.ElevatedGlass else Color.Transparent)
                             .clickable {
                                 onSelectQueueTrack(item)
                                 showQueueSheet = false
@@ -409,14 +386,14 @@ fun NowPlayingScreen(
                     ) {
                         Text(
                             text = "${idx + 1}",
-                            color = if (active) AuraColors.BrightAqua else AuraColors.TextMuted,
+                            color = if (active) AuraColors.ChampagneMint else AuraColors.TextMuted,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(26.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = item.title,
-                                color = if (active) AuraColors.BrightAqua else AuraColors.TextPrimary,
+                                color = if (active) AuraColors.ChampagneMint else AuraColors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -429,7 +406,7 @@ fun NowPlayingScreen(
     }
 
     if (showTimerSheet) {
-        ModalBottomSheet(onDismissRequest = { showTimerSheet = false }, containerColor = AuraColors.MidTeal) {
+        ModalBottomSheet(onDismissRequest = { showTimerSheet = false }, containerColor = AuraColors.SatinTeal) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text("Sleep Timer", style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.height(10.dp))
@@ -450,7 +427,7 @@ fun NowPlayingScreen(
     }
 
     if (showEqSheet) {
-        ModalBottomSheet(onDismissRequest = { showEqSheet = false }, containerColor = AuraColors.MidTeal) {
+        ModalBottomSheet(onDismissRequest = { showEqSheet = false }, containerColor = AuraColors.SatinTeal) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text("Audio Equalizer", style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.height(10.dp))
@@ -461,7 +438,7 @@ fun NowPlayingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) AuraColors.GlassElevated else Color.Transparent)
+                            .background(if (selected) AuraColors.ElevatedGlass else Color.Transparent)
                             .clickable {
                                 onSelectEqPreset(idx)
                                 showEqSheet = false
@@ -472,10 +449,10 @@ fun NowPlayingScreen(
                     ) {
                         Text(
                             text = name,
-                            color = if (selected) AuraColors.BrightAqua else AuraColors.TextPrimary,
+                            color = if (selected) AuraColors.ChampagneMint else AuraColors.TextPrimary,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         )
-                        if (selected) Icon(Icons.Rounded.Check, null, tint = AuraColors.BrightAqua)
+                        if (selected) Icon(Icons.Rounded.Check, null, tint = AuraColors.ChampagneMint)
                     }
                 }
             }
@@ -494,6 +471,41 @@ fun NowPlayingScreen(
     }
 }
 
+@Composable
+private fun PlayerActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(AuraColors.CardSurface)
+            .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (active) AuraColors.WarmCoral else AuraColors.TextSecondary,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (active) AuraColors.WarmCoral else AuraColors.TextPrimary,
+            maxLines = 1
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToPlaylistSheet(
@@ -501,7 +513,7 @@ fun AddToPlaylistSheet(
     onDismiss: () -> Unit,
     onSelectPlaylist: (String) -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AuraColors.MidTeal) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AuraColors.SatinTeal) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text("Simpan ke Playlist", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(12.dp))

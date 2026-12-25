@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurasound.app.data.Track
 import com.aurasound.app.player.PlayerViewModel
 import com.aurasound.app.ui.components.AddToPlaylistSheet
-import com.aurasound.app.ui.components.AuraMiniPlayer
+import com.aurasound.app.ui.components.FrostedMiniPlayer
 import com.aurasound.app.ui.components.NowPlayingScreen
 import com.aurasound.app.ui.screens.HomeScreen
 import com.aurasound.app.ui.screens.LibraryScreen
@@ -104,14 +104,14 @@ private fun AuraSoundRoot(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(AuraColors.DeepTeal)) {
+    Box(modifier = Modifier.fillMaxSize().background(AuraColors.DeepObsidian)) {
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = {
                 SnackbarHost(snackbarHostState) { data ->
                     Snackbar(
                         snackbarData = data,
-                        containerColor = AuraColors.GlassElevated,
+                        containerColor = AuraColors.ElevatedGlass,
                         contentColor = AuraColors.TextPrimary
                     )
                 }
@@ -125,7 +125,7 @@ private fun AuraSoundRoot(
                 ) {
                     state.currentTrack?.let { track ->
                         val dur = state.durationMs.coerceAtLeast(1L)
-                        AuraMiniPlayer(
+                        FrostedMiniPlayer(
                             track = track,
                             isPlaying = state.isPlaying,
                             isLoading = state.isResolvingStream || state.isBuffering,
@@ -137,16 +137,16 @@ private fun AuraSoundRoot(
                     }
 
                     NavigationBar(
-                        containerColor = Color(0xE80A262D),
+                        containerColor = Color(0xEB0A2026),
                         tonalElevation = 0.dp,
                         modifier = Modifier
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
                             .clip(RoundedCornerShape(22.dp))
                             .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(22.dp))
                     ) {
                         val items = listOf(
                             Triple(0, "Home", Icons.Rounded.Home),
-                            Triple(1, "Discover", Icons.Rounded.Explore),
+                            Triple(1, "Explore", Icons.Rounded.Explore),
                             Triple(2, "Library", Icons.Rounded.LibraryMusic)
                         )
                         items.forEach { (idx, label, icon) ->
@@ -158,8 +158,8 @@ private fun AuraSoundRoot(
                                 label = { Text(label) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = AuraColors.OnMint,
-                                    selectedTextColor = AuraColors.IcyMint,
-                                    indicatorColor = AuraColors.IcyMint,
+                                    selectedTextColor = AuraColors.ChampagneMint,
+                                    indicatorColor = AuraColors.ChampagneMint,
                                     unselectedIconColor = AuraColors.TextSecondary,
                                     unselectedTextColor = AuraColors.TextSecondary
                                 )

@@ -35,6 +35,7 @@ import com.aurasound.app.data.Track
 import com.aurasound.app.player.PlayerUiState
 import com.aurasound.app.ui.components.*
 import com.aurasound.app.ui.theme.AuraColors
+import java.util.Calendar
 
 @Composable
 fun HomeScreen(
@@ -47,17 +48,36 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     contentPadding: PaddingValues
 ) {
+    val greeting = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 4..10 -> "Selamat Pagi"
+            in 11..14 -> "Selamat Siang"
+            in 15..18 -> "Selamat Sore"
+            else -> "Selamat Malam"
+        }
+    }
+
+    val moodsIndonesia = remember {
+        listOf(
+            "Pop Indonesia" to "lagu pop indonesia terbaru 2026",
+            "Indie Lokal" to "musik indie indonesia terbaik",
+            "Akustik Santai" to "akustik santai indonesia official audio",
+            "Galau Malam" to "lagu galau indonesia terpopuler",
+            "Nostalgia 2000an" to "lagu indonesia 2000an terbaik"
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        AmbientTealSunsetBackdrop()
+        AmbientSatinBackdrop()
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = contentPadding.calculateTopPadding() + 10.dp,
-                bottom = contentPadding.calculateBottomPadding() + 20.dp
+                top = contentPadding.calculateTopPadding() + 12.dp,
+                bottom = contentPadding.calculateBottomPadding() + 24.dp
             )
         ) {
-            // Greeting Header (matches Screen 1)
+            // Greeting Header (Screen 1)
             item {
                 Row(
                     modifier = Modifier
@@ -66,27 +86,31 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Your sound,\nyour world",
-                        style = MaterialTheme.typography.headlineMedium
-                    )
+                    Column {
+                        Text(
+                            text = greeting,
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                        Text(
+                            text = "Indonesia Audio Lounge",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AuraColors.TextSecondary
+                        )
+                    }
 
-                    Box(
+                    IconButton(
+                        onClick = onRefresh,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(listOf(AuraColors.AquaGlow, AuraColors.SunsetCoral))
-                            )
-                            .border(1.5.dp, Color(0x55FFFFFF), CircleShape)
-                            .clickable(onClick = onRefresh),
-                        contentAlignment = Alignment.Center
+                            .background(AuraColors.CardSurface)
+                            .border(0.8.dp, AuraColors.GlassBorder, CircleShape)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Headphones,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = "Refresh",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
+                            tint = AuraColors.ChampagneMint,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -98,115 +122,27 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 10.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x66163840))
-                        .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(50))
+                        .background(AuraColors.CardSurface)
+                        .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(50))
                         .clickable { onQuickSearch("") }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Rounded.Search, null, tint = AuraColors.TextSecondary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Search songs, artists, moods...", color = AuraColors.TextSecondary, fontSize = 13.sp)
+                    Text("Cari lagu, artis, atau mood...", color = AuraColors.TextSecondary, fontSize = 13.sp)
                 }
             }
 
-            // Recommended Playlists — vibrant gradient tiles
-            item {
-                SectionRowHeader("Recommended playlists", "See All") { onQuickSearch("top music hits 2026") }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item {
-                        PlaylistGradientTile("Music\nHits", Icons.Rounded.MusicNote, listOf(Color(0xFFE06C75), Color(0xFFB54354))) {
-                            onQuickSearch("top music hits 2026 official audio")
-                        }
-                    }
-                    item {
-                        PlaylistGradientTile("Chill\nBeats", Icons.Rounded.GraphicEq, listOf(Color(0xFF289C98), Color(0xFF125A5F))) {
-                            onQuickSearch("lofi chill beats ambient")
-                        }
-                    }
-                    item {
-                        PlaylistGradientTile("Acoustic\nLounge", Icons.Rounded.Audiotrack, listOf(Color(0xFF7B57C7), Color(0xFF47307A))) {
-                            onQuickSearch("acoustic cover chill music")
-                        }
-                    }
-                    item {
-                        PlaylistGradientTile("Late\nRadio", Icons.Rounded.Radio, listOf(Color(0xFFDE7A48), Color(0xFF9B4323))) {
-                            onQuickSearch("night drive synthwave playlist")
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // Audio Category Pills
-            item {
-                SectionRowHeader("Audio category", "See All") { onQuickSearch("lagu indonesia terbaru") }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item {
-                        CategoryPillCard("Music", Icons.Rounded.MusicNote, listOf(Color(0xFF1F7A7D), Color(0xFF154E56))) {
-                            onQuickSearch("lagu pop indonesia terbaru")
-                        }
-                    }
-                    item {
-                        CategoryPillCard("Podcasts", Icons.Rounded.Podcasts, listOf(Color(0xFF6B4EA8), Color(0xFF402B6D))) {
-                            onQuickSearch("podcast indonesia santai")
-                        }
-                    }
-                    item {
-                        CategoryPillCard("Radio", Icons.Rounded.Radio, listOf(Color(0xFFC8643C), Color(0xFF8C3C22))) {
-                            onQuickSearch("jazz lounge radio")
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // Mood-based audio discovery (circular glowing badges)
-            item {
-                SectionRowHeader("Mood-based discovery", "See All") { onQuickSearch("mood music playlist") }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        MoodCircleItem("Trending\nTracks", Icons.Rounded.Equalizer, Color(0xFF282032), Color(0xFFED6D65)) {
-                            onQuickSearch("trending viral music 2026")
-                        }
-                    }
-                    item {
-                        MoodCircleItem("Deep\nFocus", Icons.Rounded.Bolt, Color(0xFF1A2D34), Color(0xFFF09D4D)) {
-                            onQuickSearch("deep focus instrumental study")
-                        }
-                    }
-                    item {
-                        MoodCircleItem("New\nReleases", Icons.Rounded.AutoAwesome, Color(0xFFE06D53), Color.White) {
-                            onQuickSearch("new music release official audio")
-                        }
-                    }
-                    item {
-                        MoodCircleItem("Jazz\nNight", Icons.Rounded.Nightlight, Color(0xFF183A42), AuraColors.BrightAqua) {
-                            onQuickSearch("late night jazz piano")
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            // Loading / error
+            // Loading / Error state
             if (state.isLoadingHome && state.homeFeed.featured.isEmpty()) {
                 item {
                     Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = AuraColors.BrightAqua, strokeWidth = 2.5.dp)
+                        CircularProgressIndicator(color = AuraColors.ChampagneMint, strokeWidth = 2.5.dp)
                     }
                 }
             } else if (state.homeError != null && state.homeFeed.featured.isEmpty()) {
@@ -216,18 +152,18 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(20.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(AuraColors.GlassSurface)
+                            .background(AuraColors.CardSurface)
                             .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(18.dp))
                             .padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Tidak dapat memuat feed", style = MaterialTheme.typography.titleMedium)
+                        Text("Tidak dapat memuat playlist Indonesia", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(state.homeError, style = MaterialTheme.typography.bodyMedium)
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = onRefresh,
-                            colors = ButtonDefaults.buttonColors(containerColor = AuraColors.IcyMint)
+                            colors = ButtonDefaults.buttonColors(containerColor = AuraColors.ChampagneMint)
                         ) {
                             Text("Coba Lagi", color = AuraColors.OnMint)
                         }
@@ -235,16 +171,18 @@ fun HomeScreen(
                 }
             }
 
-            // Featured Recommendations horizontal row
+            // Curated For You (Indonesia)
             if (state.homeFeed.featured.isNotEmpty()) {
                 item {
-                    SectionRowHeader("Artist & Track Picks", "See All") { onQuickSearch("official audio hits") }
+                    SectionHeader("Curated For You • ID", "Lihat Semua") {
+                        onQuickSearch("lagu pop indonesia terbaru 2026")
+                    }
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(state.homeFeed.featured, key = { it.id }) { track ->
-                            RecommendationCard(
+                            CuratedSquareCard(
                                 track = track,
                                 isCurrent = state.currentTrack?.id == track.id,
                                 onClick = { onPlayTrack(track, state.homeFeed.featured) }
@@ -255,17 +193,54 @@ fun HomeScreen(
                 }
             }
 
-            // Chill & Trending track rows
-            if (state.homeFeed.chill.isNotEmpty()) {
-                item { SectionRowHeader("Recently Curated", null) {} }
-                items(state.homeFeed.chill.take(6), key = { "chill_${it.id}" }) { track ->
-                    Box(modifier = Modifier.padding(horizontal = 14.dp)) {
-                        AuraTrackRow(
+            // Quick Moods (Indonesia)
+            item {
+                SectionHeader("Quick Moods", null) {}
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(moodsIndonesia) { (label, query) ->
+                        QuickMoodPill(label = label) { onQuickSearch(query) }
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            // Recently Played or Indonesian Chill/Trending
+            val recentOrChill = if (state.history.isNotEmpty()) state.history.take(6) else state.homeFeed.chill.take(8)
+            val recentTitle = if (state.history.isNotEmpty()) "Recently Played" else "Santai & Akustik Indonesia"
+            if (recentOrChill.isNotEmpty()) {
+                item { SectionHeader(recentTitle, null) {} }
+                items(recentOrChill, key = { "rec_${it.id}" }) { track ->
+                    Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        CleanTrackRow(
                             track = track,
                             isCurrent = state.currentTrack?.id == track.id,
                             isPlaying = state.isPlaying,
                             isFavorite = state.favorites.any { it.id == track.id },
-                            onPlay = { onPlayTrack(track, state.homeFeed.chill) },
+                            onPlay = { onPlayTrack(track, recentOrChill) },
+                            onToggleFavorite = { onToggleFavorite(track) },
+                            onAddToQueue = { onAddToQueue(track) },
+                            onAddToPlaylist = { onRequestAddToPlaylist(track) }
+                        )
+                    }
+                }
+            }
+
+            if (state.homeFeed.trending.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    SectionHeader("Trending Indonesia", null) {}
+                }
+                items(state.homeFeed.trending.take(6), key = { "id_trend_${it.id}" }) { track ->
+                    Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        CleanTrackRow(
+                            track = track,
+                            isCurrent = state.currentTrack?.id == track.id,
+                            isPlaying = state.isPlaying,
+                            isFavorite = state.favorites.any { it.id == track.id },
+                            onPlay = { onPlayTrack(track, state.homeFeed.trending) },
                             onToggleFavorite = { onToggleFavorite(track) },
                             onAddToQueue = { onAddToQueue(track) },
                             onAddToPlaylist = { onRequestAddToPlaylist(track) }
@@ -289,7 +264,7 @@ fun SearchScreen(
     contentPadding: PaddingValues
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        AmbientTealSunsetBackdrop()
+        AmbientSatinBackdrop()
 
         Column(
             modifier = Modifier
@@ -300,7 +275,7 @@ fun SearchScreen(
                 )
         ) {
             Text(
-                text = "Discover",
+                text = "Explore",
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
@@ -310,7 +285,7 @@ fun SearchScreen(
                 value = state.searchQuery,
                 onValueChange = onQueryChange,
                 placeholder = { Text("Cari lagu, artis, atau link YouTube...", color = AuraColors.TextSecondary) },
-                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = AuraColors.BrightAqua) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = AuraColors.ChampagneMint) },
                 trailingIcon = {
                     if (state.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
@@ -321,12 +296,12 @@ fun SearchScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = AuraColors.BrightAqua,
+                    focusedBorderColor = AuraColors.ChampagneMint,
                     unfocusedBorderColor = AuraColors.GlassBorder,
-                    focusedContainerColor = AuraColors.GlassSurface,
-                    unfocusedContainerColor = Color(0x6614343C),
+                    focusedContainerColor = AuraColors.CardSurface,
+                    unfocusedContainerColor = AuraColors.CardSurface,
                     focusedTextColor = AuraColors.TextPrimary,
                     unfocusedTextColor = AuraColors.TextPrimary
                 ),
@@ -340,27 +315,27 @@ fun SearchScreen(
             when {
                 state.isSearching -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = AuraColors.BrightAqua, strokeWidth = 2.5.dp)
+                        CircularProgressIndicator(color = AuraColors.ChampagneMint, strokeWidth = 2.5.dp)
                     }
                 }
                 state.searchError != null -> {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text(state.searchError, color = AuraColors.SunsetCoral)
+                        Text(state.searchError, color = AuraColors.WarmCoral)
                     }
                 }
                 state.searchResults.isEmpty() -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.GraphicEq, null, tint = Color(0x446CD4CF), modifier = Modifier.size(56.dp))
+                            Icon(Icons.Rounded.GraphicEq, null, tint = Color(0x44D6ECE9), modifier = Modifier.size(52.dp))
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Cari audio favoritmu dengan cepat & ringan", style = MaterialTheme.typography.bodyMedium)
+                            Text("Temukan lagu favoritmu untuk diputar di latar belakang", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
                 else -> {
-                    LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+                    LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
                         items(state.searchResults, key = { it.id }) { track ->
-                            AuraTrackRow(
+                            CleanTrackRow(
                                 track = track,
                                 isCurrent = state.currentTrack?.id == track.id,
                                 isPlaying = state.isPlaying,
@@ -389,17 +364,16 @@ fun LibraryScreen(
     onDeletePlaylist: (String) -> Unit,
     contentPadding: PaddingValues
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(1) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedPlaylist by remember { mutableStateOf<Playlist?>(null) }
 
     val activePl = selectedPlaylist?.let { pl -> state.playlists.find { it.id == pl.id } }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AmbientTealSunsetBackdrop()
+        AmbientSatinBackdrop()
 
         if (activePl != null) {
-            // Artist / Playlist Detail Experience (matches Screen 3 in photo!)
             PlaylistDetailView(
                 playlist = activePl,
                 state = state,
@@ -424,49 +398,53 @@ fun LibraryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Library", style = MaterialTheme.typography.headlineMedium)
-                    if (selectedTab == 1) {
-                        IconButton(
-                            onClick = { showCreateDialog = true },
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(AuraColors.IcyMint)
-                        ) {
-                            Icon(Icons.Rounded.Add, "New Playlist", tint = AuraColors.OnMint)
-                        }
+                    Text("Your Library", style = MaterialTheme.typography.headlineMedium)
+                    IconButton(
+                        onClick = { showCreateDialog = true },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(AuraColors.CardSurface)
+                            .border(0.8.dp, AuraColors.GlassBorder, CircleShape)
+                    ) {
+                        Icon(Icons.Rounded.Add, "New Playlist", tint = AuraColors.ChampagneMint, modifier = Modifier.size(20.dp))
                     }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // Clean underline tabs (matches Screen 3 of mockup)
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    listOf("Favorit", "Playlist", "Riwayat").forEachIndexed { idx, label ->
+                    listOf("Favorites", "Playlists", "History").forEachIndexed { idx, label ->
                         val active = selectedTab == idx
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) AuraColors.IcyMint else AuraColors.GlassSurface)
-                                .border(0.8.dp, if (active) AuraColors.IcyMint else AuraColors.GlassBorder, RoundedCornerShape(50))
-                                .clickable { selectedTab = idx }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.clickable { selectedTab = idx },
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 text = label,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = if (active) AuraColors.OnMint else AuraColors.TextPrimary
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                fontSize = 14.sp,
+                                color = if (active) AuraColors.TextPrimary else AuraColors.TextSecondary,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(48.dp)
+                                    .height(2.dp)
+                                    .background(if (active) AuraColors.ChampagneMint else Color.Transparent)
                             )
                         }
                     }
                 }
+                HorizontalDivider(color = Color(0x18FFFFFF), thickness = 0.7.dp)
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 when (selectedTab) {
                     0 -> AuraTrackListOrEmpty(
@@ -484,34 +462,45 @@ fun LibraryScreen(
                                 Text("Ketuk + untuk membuat playlist", style = MaterialTheme.typography.bodyMedium)
                             }
                         } else {
-                            LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
+                            LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp)) {
                                 items(state.playlists, key = { it.id }) { pl ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 5.dp)
+                                            .padding(vertical = 6.dp)
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(AuraColors.GlassSurface)
+                                            .background(AuraColors.CardSurface)
                                             .border(0.8.dp, AuraColors.GlassBorder, RoundedCornerShape(16.dp))
                                             .clickable { selectedPlaylist = pl }
-                                            .padding(14.dp),
+                                            .padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        val cover = pl.tracks.firstOrNull()?.thumbnailUrl
                                         Box(
                                             modifier = Modifier
-                                                .size(46.dp)
+                                                .size(56.dp)
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(
-                                                    Brush.linearGradient(listOf(AuraColors.AquaGlow, AuraColors.SunsetCoral))
+                                                    Brush.linearGradient(listOf(AuraColors.AquaAccent, AuraColors.WarmCoral))
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = Color.White)
+                                            if (!cover.isNullOrBlank()) {
+                                                AsyncImage(
+                                                    model = cover,
+                                                    contentDescription = pl.name,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = Color.White)
+                                            }
                                         }
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(14.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(pl.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${pl.tracks.size} lagu", style = MaterialTheme.typography.bodyMedium)
+                                            Spacer(modifier = Modifier.height(3.dp))
+                                            Text("${pl.tracks.size} lagu • AuraSound", style = MaterialTheme.typography.bodyMedium)
                                         }
                                         IconButton(onClick = { onDeletePlaylist(pl.id) }) {
                                             Icon(Icons.Rounded.DeleteOutline, null, tint = AuraColors.TextMuted)
@@ -539,7 +528,7 @@ fun LibraryScreen(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            containerColor = AuraColors.MidTeal,
+            containerColor = AuraColors.SatinTeal,
             title = { Text("Playlist Baru", color = AuraColors.TextPrimary) },
             text = {
                 OutlinedTextField(
@@ -554,7 +543,7 @@ fun LibraryScreen(
                     onCreatePlaylist(name)
                     showCreateDialog = false
                 }) {
-                    Text("Buat", color = AuraColors.BrightAqua)
+                    Text("Buat", color = AuraColors.ChampagneMint)
                 }
             },
             dismissButton = {
@@ -585,7 +574,7 @@ private fun PlaylistDetailView(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(250.dp)
+                    .height(240.dp)
             ) {
                 val heroThumb = playlist.tracks.firstOrNull()?.thumbnailUrl
                 if (!heroThumb.isNullOrBlank()) {
@@ -599,7 +588,7 @@ private fun PlaylistDetailView(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Brush.linearGradient(listOf(AuraColors.AquaGlow, AuraColors.DeepTeal)))
+                            .background(Brush.linearGradient(listOf(AuraColors.AquaAccent, AuraColors.DeepObsidian)))
                     )
                 }
                 Box(
@@ -607,7 +596,7 @@ private fun PlaylistDetailView(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color(0x55061F25), Color(0x88061F25), AuraColors.DeepTeal)
+                                colors = listOf(Color(0x44071B20), Color(0x88071B20), AuraColors.DeepObsidian)
                             )
                         )
                 )
@@ -617,7 +606,7 @@ private fun PlaylistDetailView(
                         .statusBarsPadding()
                         .padding(12.dp)
                         .clip(CircleShape)
-                        .background(Color(0x77061F25))
+                        .background(Color(0x77071B20))
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White)
                 }
@@ -627,23 +616,21 @@ private fun PlaylistDetailView(
                         .padding(horizontal = 20.dp, vertical = 14.dp)
                 ) {
                     Text(playlist.name, style = MaterialTheme.typography.headlineMedium)
-                    Text("${playlist.tracks.size} tracks • AuraSound Collection", style = MaterialTheme.typography.bodyMedium)
+                    Text("${playlist.tracks.size} lagu • Koleksi Pribadi", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
         item {
             Button(
-                onClick = {
-                    playlist.tracks.firstOrNull()?.let { onPlayTrack(it, playlist.tracks) }
-                },
+                onClick = { playlist.tracks.firstOrNull()?.let { onPlayTrack(it, playlist.tracks) } },
                 enabled = playlist.tracks.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = AuraColors.IcyMint),
+                colors = ButtonDefaults.buttonColors(containerColor = AuraColors.ChampagneMint),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .height(48.dp)
+                    .height(46.dp)
             ) {
                 Icon(Icons.Rounded.PlayArrow, null, tint = AuraColors.OnMint)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -652,8 +639,8 @@ private fun PlaylistDetailView(
         }
 
         itemsIndexed(playlist.tracks, key = { _, t -> t.id }) { idx, track ->
-            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
-                AuraTrackRow(
+            Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                CleanTrackRow(
                     track = track,
                     indexNumber = idx + 1,
                     isCurrent = state.currentTrack?.id == track.id,
@@ -684,9 +671,9 @@ private fun AuraTrackListOrEmpty(
             Text(emptyText, style = MaterialTheme.typography.bodyMedium)
         }
     } else {
-        LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+        LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
             itemsIndexed(tracks, key = { _, t -> t.id }) { idx, track ->
-                AuraTrackRow(
+                CleanTrackRow(
                     track = track,
                     indexNumber = idx + 1,
                     isCurrent = state.currentTrack?.id == track.id,
@@ -703,7 +690,7 @@ private fun AuraTrackListOrEmpty(
 }
 
 @Composable
-private fun SectionRowHeader(title: String, actionLabel: String?, onAction: () -> Unit) {
+private fun SectionHeader(title: String, actionLabel: String?, onAction: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

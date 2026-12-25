@@ -112,9 +112,9 @@ func GetHomeFeed() (string, error) {
 	ch := make(chan result, 3)
 
 	queries := map[string]string{
-		"featured": "top music hits 2026 official audio",
-		"chill":    "lofi chill beats midnight ambient music",
-		"trending": "trending viral music playlist audio",
+		"featured": "lagu pop indonesia terbaru 2026 official audio",
+		"chill":    "musik santai akustik indie indonesia",
+		"trending": "lagu indonesia viral trending 2026",
 	}
 
 	for k, q := range queries {
