@@ -1,0 +1,23 @@
+# Gradle & Android build artifacts
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Keystores & secrets
+*.jks
+*.keystore
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+captures/
+.cxx/
+
+# Go build cache
+*.test
